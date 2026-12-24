@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>LeadNest OBB</title>
+  <meta name="theme-color" content="#143c44" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="LeadNest OBB" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./Logo.png" />
+  <link rel="icon" type="image/png" href="./Logo.png" />
+  <style>
+    html, body, iframe {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+      background: #eef2f3;
+    }
+    #bootStatus {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      color: #102429;
+      background: #eef2f3;
+      z-index: 10;
+    }
+  </style>
+</head>
+<body>
+  <div id="bootStatus">Loading LeadNest OBB...</div>
+  <iframe id="appFrame" allow="clipboard-read; clipboard-write" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+  <script>
+    (async function () {
+      const FALLBACK_EXEC_URL = 'https://script.google.com/macros/s/AKfycbyuZPRuGY4y4qHVSgqKC6x4b549Lm7SWtiH6D3hdUn_AB9p3k4R4BQLB47JVOdPDLi47Q/exec';
+      let execUrl = FALLBACK_EXEC_URL;
+
+      try {
+        const res = await fetch('./config.json', { cache: 'no-store' });
+        if (res.ok) {
+          const cfg = await res.json();
+          if (cfg && cfg.execUrl) execUrl = String(cfg.execUrl).trim();
+          if (cfg && cfg.appName) document.title = String(cfg.appName).trim();
+        }
+      } catch (_) {}
+
+      const frame = document.getElementById('appFrame');
+      const status = document.getElementById('bootStatus');
+      const search = window.location.search || '';
+      const sep = execUrl.indexOf('?') === -1 ? '?' : '&';
+      const targetUrl = search ? execUrl + sep + search.slice(1) : execUrl;
+
+      frame.addEventListener('load', () => {
+        if (status) status.style.display = 'none';
+      });
+      frame.src = targetUrl;
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
