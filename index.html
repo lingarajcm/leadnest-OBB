@@ -14,15 +14,10 @@
   <link rel="icon" type="image/png" href="./Logo.png" />
   <style>
     :root {
-      --ln-deep: #0b2227;
-      --ln-teal: #143c44;
-      --ln-accent: #14b8a6;
       --ln-glow: rgba(20, 184, 166, 0.28);
       --ln-surface: #eef2f3;
     }
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
     html, body, iframe {
       margin: 0;
       padding: 0;
@@ -33,8 +28,6 @@
       background: var(--ln-surface);
       overflow: hidden;
     }
-
-    /* High-End Graphic Loading Screen */
     #bootStatus {
       position: fixed;
       inset: 0;
@@ -133,7 +126,6 @@
       color: rgba(226, 238, 240, 0.68);
       min-height: 18px;
       margin: 0 0 18px;
-      transition: opacity 0.25s ease;
     }
     .boot-bar-track {
       width: 210px;
@@ -160,9 +152,7 @@
       justify-content: center;
       flex-wrap: wrap;
     }
-    .boot-actions.show {
-      display: flex;
-    }
+    .boot-actions.show { display: flex; }
     .boot-btn {
       border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 999px;
@@ -173,25 +163,13 @@
       color: #f1f7f8;
       background: rgba(255, 255, 255, 0.08);
       text-decoration: none;
-      transition: background 0.18s ease, transform 0.15s ease;
-    }
-    .boot-btn:hover {
-      background: rgba(255, 255, 255, 0.16);
     }
     .boot-btn.primary {
       background: #0d9488;
       border-color: rgba(94, 234, 212, 0.45);
     }
-    .boot-btn.primary:hover {
-      background: #0f766e;
-    }
-
-    @keyframes bootSpin {
-      to { transform: rotate(360deg); }
-    }
-    @keyframes bootSpinRev {
-      to { transform: rotate(-360deg); }
-    }
+    @keyframes bootSpin { to { transform: rotate(360deg); } }
+    @keyframes bootSpinRev { to { transform: rotate(-360deg); } }
     @keyframes bootPulse {
       0%, 100% { transform: scale(0.92); opacity: 0.55; }
       50% { transform: scale(1.12); opacity: 1; }
@@ -200,16 +178,6 @@
       0% { transform: translateX(-110%); }
       100% { transform: translateX(260%); }
     }
-    @media (prefers-reduced-motion: reduce) {
-      .boot-ring, .boot-ring-inner, .boot-pulse, .boot-bar-fill {
-        animation: none;
-      }
-      .boot-bar-fill {
-        width: 65%;
-      }
-    }
-
-    /* Alert Dock & Toast */
     #lnAlertDock {
       position: fixed;
       right: 12px;
@@ -238,12 +206,7 @@
       background: rgba(255, 255, 255, 0.14);
       white-space: nowrap;
     }
-    #lnAlertDock button:hover {
-      background: rgba(255, 255, 255, 0.24);
-    }
-    #lnAlertDock button.primary {
-      background: #0d9488;
-    }
+    #lnAlertDock button.primary { background: #0d9488; }
     #lnAlertToast {
       position: fixed;
       right: 12px;
@@ -260,19 +223,9 @@
       display: none;
       cursor: pointer;
     }
-    #lnAlertToast.show {
-      display: block;
-    }
-    #lnAlertToast .t-title {
-      font-size: 13px;
-      font-weight: 700;
-      margin-bottom: 3px;
-    }
-    #lnAlertToast .t-body {
-      font-size: 12px;
-      opacity: 0.9;
-      line-height: 1.35;
-    }
+    #lnAlertToast.show { display: block; }
+    #lnAlertToast .t-title { font-size: 13px; font-weight: 700; margin-bottom: 3px; }
+    #lnAlertToast .t-body { font-size: 12px; opacity: 0.9; line-height: 1.35; }
   </style>
 </head>
 <body>
@@ -315,6 +268,8 @@
   <script>
     (async function () {
       const FALLBACK_EXEC_URL = 'https://script.google.com/macros/s/AKfycbyuZPRuGY4y4qHVSgqKC6x4b549Lm7SWtiH6D3hdUn_AB9p3k4R4BQLB47JVOdPDLi47Q/exec';
+      const BOOT_SEEN_KEY = 'ln_obb_boot_seen_ts';
+      const RESUME_WINDOW_MS = 6 * 60 * 60 * 1000; // 6 hours
       let execUrl = FALLBACK_EXEC_URL;
 
       try {
@@ -347,13 +302,21 @@
         });
       }
 
+      const lastBootTs = Number(sessionStorage.getItem(BOOT_SEEN_KEY) || 0);
+      const isQuickResume = lastBootTs > 0 && (Date.now() - lastBootTs) < RESUME_WINDOW_MS;
+      if (isQuickResume && status) {
+        status.classList.add('is-hidden');
+        status.style.display = 'none';
+      }
+
       const search = window.location.search || '';
       const sep = execUrl.indexOf('?') === -1 ? '?' : '&';
       const targetUrl = search ? execUrl + sep + search.slice(1) : execUrl;
       if (bootDirectLink) bootDirectLink.href = targetUrl;
 
-      let bootDone = false;
+      let bootDone = isQuickResume;
       function hideBootScreen() {
+        sessionStorage.setItem(BOOT_SEEN_KEY, String(Date.now()));
         if (bootDone) return;
         bootDone = true;
         clearTimeout(slowTimer);
@@ -365,7 +328,7 @@
 
       let slowTimer = setTimeout(() => {
         if (!bootDone) {
-          if (bootSub) bootSub.textContent = 'Waking up Apps Script (cold start)...';
+          if (bootSub) bootSub.textContent = 'Waking up workspace...';
           if (bootActions) bootActions.classList.add('show');
         }
       }, 7000);
@@ -374,16 +337,36 @@
         bootRetryBtn.addEventListener('click', () => {
           if (bootSub) bootSub.textContent = 'Retrying connection...';
           if (bootActions) bootActions.classList.remove('show');
-          clearTimeout(slowTimer);
-          slowTimer = setTimeout(() => {
-            if (!bootDone) {
-              if (bootSub) bootSub.textContent = 'Still taking longer than usual.';
-              if (bootActions) bootActions.classList.add('show');
-            }
-          }, 7000);
           frame.src = targetUrl + (targetUrl.indexOf('?') === -1 ? '?' : '&') + '_r=' + Date.now();
         });
       }
+
+      function markActiveSession() {
+        sessionStorage.setItem(BOOT_SEEN_KEY, String(Date.now()));
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          markActiveSession();
+          if (status && sessionStorage.getItem(BOOT_SEEN_KEY)) {
+            status.classList.add('is-hidden');
+            status.style.display = 'none';
+          }
+          try {
+            frame.contentWindow && frame.contentWindow.postMessage({ type: 'LN_APP_RESUMED' }, '*');
+          } catch (_) {}
+        } else {
+          markActiveSession();
+        }
+      });
+
+      window.addEventListener('pageshow', (e) => {
+        markActiveSession();
+        if (e.persisted && status) {
+          status.classList.add('is-hidden');
+          status.style.display = 'none';
+        }
+      });
 
       frame.addEventListener('load', hideBootScreen);
       frame.src = targetUrl;
@@ -499,9 +482,7 @@
       notifyBtn.addEventListener('click', async () => {
         unlockAudio();
         if (!('Notification' in window)) return;
-        try {
-          await Notification.requestPermission();
-        } catch (_) {}
+        try { await Notification.requestPermission(); } catch (_) {}
         syncUiButtons();
       });
 
@@ -529,13 +510,8 @@
       window.addEventListener('message', (event) => {
         const data = event && event.data;
         if (!data) return;
-        if (data.type === 'LN_READY') {
-          hideBootScreen();
-          return;
-        }
-        if (data.type === 'LN_URGENT_ALERT') {
-          triggerAlert(data);
-        }
+        if (data.type === 'LN_READY') hideBootScreen();
+        if (data.type === 'LN_URGENT_ALERT') triggerAlert(data);
       });
 
       syncUiButtons();
