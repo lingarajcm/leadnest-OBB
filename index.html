@@ -33,11 +33,86 @@
       background: #eef2f3;
       z-index: 10;
     }
+    #lnAlertDock {
+      position: fixed;
+      right: 12px;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 999px;
+      background: rgba(16, 36, 41, 0.92);
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 12px;
+      box-shadow: 0 8px 24px rgba(12, 38, 43, 0.25);
+      backdrop-filter: blur(8px);
+    }
+    #lnAlertDock button {
+      border: 0;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      background: rgba(255, 255, 255, 0.14);
+      white-space: nowrap;
+    }
+    #lnAlertDock button:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+    #lnAlertDock button.primary {
+      background: #0d9488;
+    }
+    #lnAlertToast {
+      position: fixed;
+      right: 12px;
+      top: max(12px, env(safe-area-inset-top));
+      z-index: 50;
+      max-width: min(340px, calc(100vw - 24px));
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #102429;
+      color: #fff;
+      border-left: 4px solid #f59e0b;
+      box-shadow: 0 12px 30px rgba(12, 38, 43, 0.3);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: none;
+      cursor: pointer;
+    }
+    #lnAlertToast.show {
+      display: block;
+    }
+    #lnAlertToast .t-title {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+    #lnAlertToast .t-body {
+      font-size: 12px;
+      opacity: 0.9;
+      line-height: 1.35;
+    }
   </style>
 </head>
 <body>
   <div id="bootStatus">Loading LeadNest OBB...</div>
   <iframe id="appFrame" allow="clipboard-read; clipboard-write" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+
+  <div id="lnAlertToast" role="status" aria-live="polite">
+    <div class="t-title" id="lnToastTitle">Urgent Lead Alert</div>
+    <div class="t-body" id="lnToastBody"></div>
+  </div>
+
+  <div id="lnAlertDock">
+    <button type="button" id="lnNotifyBtn" class="primary">Enable Alerts</button>
+    <button type="button" id="lnMuteBtn">Sound On</button>
+    <button type="button" id="lnTestBtn" title="Test tone & popup">Test</button>
+  </div>
+
   <script>
     (async function () {
       const FALLBACK_EXEC_URL = 'https://script.google.com/macros/s/AKfycbyuZPRuGY4y4qHVSgqKC6x4b549Lm7SWtiH6D3hdUn_AB9p3k4R4BQLB47JVOdPDLi47Q/exec';
@@ -63,11 +138,151 @@
       });
       frame.src = targetUrl;
 
+      let swReg = null;
       if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        window.addEventListener('load', async () => {
+          try {
+            swReg = await navigator.serviceWorker.register('./sw.js');
+          } catch (_) {}
         });
       }
+
+      // ---- Sound & Alert Engine ----
+      const MUTE_KEY = 'ln_obb_muted';
+      let isMuted = localStorage.getItem(MUTE_KEY) === '1';
+      let audioCtx = null;
+      let toastTimer = null;
+
+      const notifyBtn = document.getElementById('lnNotifyBtn');
+      const muteBtn = document.getElementById('lnMuteBtn');
+      const testBtn = document.getElementById('lnTestBtn');
+      const toastEl = document.getElementById('lnAlertToast');
+      const toastTitle = document.getElementById('lnToastTitle');
+      const toastBody = document.getElementById('lnToastBody');
+
+      function syncUiButtons() {
+        muteBtn.textContent = isMuted ? 'Muted' : 'Sound On';
+        if (!('Notification' in window)) {
+          notifyBtn.style.display = 'none';
+        } else if (Notification.permission === 'granted') {
+          notifyBtn.textContent = 'Alerts On';
+          notifyBtn.classList.remove('primary');
+        } else {
+          notifyBtn.textContent = 'Enable Alerts';
+          notifyBtn.classList.add('primary');
+        }
+      }
+
+      function unlockAudio() {
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+        } catch (_) {}
+      }
+      window.addEventListener('pointerdown', unlockAudio, { once: true });
+
+      function playToneSequence(freqs, durSec, gapSec, gainVal) {
+        if (isMuted) return;
+        unlockAudio();
+        if (!audioCtx) return;
+        let t = audioCtx.currentTime;
+        freqs.forEach((f) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, t);
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.exponentialRampToValueAtTime(gainVal, t + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + durSec);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t);
+          osc.stop(t + durSec + 0.02);
+          t += durSec + gapSec;
+        });
+      }
+
+      function playUrgentTone(kind) {
+        if (kind === 'overdue') playToneSequence([880, 660, 880], 0.14, 0.08, 0.16);
+        else if (kind === 'new') playToneSequence([587.33, 880], 0.16, 0.06, 0.14);
+        else if (kind === 'visit') playToneSequence([523.25, 659.25, 783.99], 0.13, 0.05, 0.13);
+        else playToneSequence([659.25], 0.2, 0.05, 0.12);
+      }
+
+      function showInShellToast(title, body) {
+        toastTitle.textContent = title || 'Urgent Lead Alert';
+        toastBody.textContent = body || '';
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 7000);
+      }
+
+      async function showOsNotification(title, body, tag) {
+        if (!('Notification' in window) || Notification.permission !== 'granted') return;
+        const opts = {
+          body: body || '',
+          icon: './Logo.png',
+          badge: './Logo.png',
+          tag: tag || 'ln-obb-urgent',
+          renotify: true
+        };
+        try {
+          const reg = swReg || (await navigator.serviceWorker.getRegistration());
+          if (reg && reg.showNotification) {
+            await reg.showNotification(title, opts);
+            return;
+          }
+        } catch (_) {}
+        try { new Notification(title, opts); } catch (_) {}
+      }
+
+      function triggerAlert(payload) {
+        const title = String(payload.title || 'LeadNest OBB Alert');
+        const body = String(payload.body || '');
+        const kind = String(payload.kind || 'today');
+        const tag = String(payload.tag || ('ln-' + kind));
+        playUrgentTone(kind);
+        showInShellToast(title, body);
+        showOsNotification(title, body, tag);
+      }
+
+      notifyBtn.addEventListener('click', async () => {
+        unlockAudio();
+        if (!('Notification' in window)) return;
+        try {
+          await Notification.requestPermission();
+        } catch (_) {}
+        syncUiButtons();
+      });
+
+      muteBtn.addEventListener('click', () => {
+        isMuted = !isMuted;
+        localStorage.setItem(MUTE_KEY, isMuted ? '1' : '0');
+        syncUiButtons();
+      });
+
+      testBtn.addEventListener('click', () => {
+        unlockAudio();
+        triggerAlert({
+          kind: 'new',
+          title: 'LeadNest OBB Test Alert',
+          body: 'Sound tone and popup notifications are working.',
+          tag: 'ln-test'
+        });
+      });
+
+      toastEl.addEventListener('click', () => {
+        toastEl.classList.remove('show');
+        window.focus();
+      });
+
+      window.addEventListener('message', (event) => {
+        const data = event && event.data;
+        if (!data || data.type !== 'LN_URGENT_ALERT') return;
+        triggerAlert(data);
+      });
+
+      syncUiButtons();
     })();
   </script>
 </body>
