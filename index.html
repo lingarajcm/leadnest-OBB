@@ -13,6 +13,16 @@
   <link rel="apple-touch-icon" href="./Logo.png" />
   <link rel="icon" type="image/png" href="./Logo.png" />
   <style>
+    :root {
+      --ln-deep: #0b2227;
+      --ln-teal: #143c44;
+      --ln-accent: #14b8a6;
+      --ln-glow: rgba(20, 184, 166, 0.28);
+      --ln-surface: #eef2f3;
+    }
+    * {
+      box-sizing: border-box;
+    }
     html, body, iframe {
       margin: 0;
       padding: 0;
@@ -20,19 +30,186 @@
       height: 100%;
       border: 0;
       display: block;
-      background: #eef2f3;
+      background: var(--ln-surface);
+      overflow: hidden;
     }
+
+    /* High-End Graphic Loading Screen */
     #bootStatus {
       position: fixed;
       inset: 0;
+      z-index: 60;
       display: grid;
       place-items: center;
+      padding: 24px;
+      background:
+        radial-gradient(circle at 50% 38%, rgba(20, 184, 166, 0.16), transparent 46%),
+        radial-gradient(circle at 50% 100%, rgba(20, 60, 68, 0.55), transparent 55%),
+        linear-gradient(160deg, #0d2a30 0%, #091d22 55%, #07161a 100%);
+      color: #f1f7f8;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      font-size: 14px;
-      color: #102429;
-      background: #eef2f3;
-      z-index: 10;
+      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.45s ease;
     }
+    #bootStatus.is-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .boot-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      width: min(320px, 100%);
+    }
+    .boot-emblem {
+      position: relative;
+      width: 96px;
+      height: 96px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 22px;
+    }
+    .boot-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.08);
+      border-top-color: #2dd4bf;
+      border-right-color: rgba(45, 212, 191, 0.45);
+      animation: bootSpin 1.35s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+    }
+    .boot-ring-inner {
+      position: absolute;
+      inset: 9px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.06);
+      border-bottom-color: rgba(94, 234, 212, 0.65);
+      animation: bootSpinRev 2.2s linear infinite;
+    }
+    .boot-pulse {
+      position: absolute;
+      inset: 14px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--ln-glow) 0%, transparent 70%);
+      animation: bootPulse 2s ease-in-out infinite;
+    }
+    .boot-logo-wrap {
+      position: relative;
+      z-index: 2;
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04));
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      backdrop-filter: blur(8px);
+    }
+    .boot-logo-wrap img {
+      width: 42px;
+      height: 42px;
+      object-fit: contain;
+      display: block;
+    }
+    .boot-logo-fallback {
+      display: none;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      color: #5eead4;
+    }
+    .boot-brand {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: #f8fafc;
+      margin: 0 0 6px;
+    }
+    .boot-sub {
+      font-size: 12.5px;
+      color: rgba(226, 238, 240, 0.68);
+      min-height: 18px;
+      margin: 0 0 18px;
+      transition: opacity 0.25s ease;
+    }
+    .boot-bar-track {
+      width: 210px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+      position: relative;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
+    }
+    .boot-bar-fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 42%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0d9488 0%, #5eead4 60%, #99f6e4 100%);
+      box-shadow: 0 0 14px rgba(45, 212, 191, 0.7);
+      animation: bootSlide 1.45s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+    .boot-actions {
+      display: none;
+      margin-top: 20px;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .boot-actions.show {
+      display: flex;
+    }
+    .boot-btn {
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #f1f7f8;
+      background: rgba(255, 255, 255, 0.08);
+      text-decoration: none;
+      transition: background 0.18s ease, transform 0.15s ease;
+    }
+    .boot-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+    .boot-btn.primary {
+      background: #0d9488;
+      border-color: rgba(94, 234, 212, 0.45);
+    }
+    .boot-btn.primary:hover {
+      background: #0f766e;
+    }
+
+    @keyframes bootSpin {
+      to { transform: rotate(360deg); }
+    }
+    @keyframes bootSpinRev {
+      to { transform: rotate(-360deg); }
+    }
+    @keyframes bootPulse {
+      0%, 100% { transform: scale(0.92); opacity: 0.55; }
+      50% { transform: scale(1.12); opacity: 1; }
+    }
+    @keyframes bootSlide {
+      0% { transform: translateX(-110%); }
+      100% { transform: translateX(260%); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .boot-ring, .boot-ring-inner, .boot-pulse, .boot-bar-fill {
+        animation: none;
+      }
+      .boot-bar-fill {
+        width: 65%;
+      }
+    }
+
+    /* Alert Dock & Toast */
     #lnAlertDock {
       position: fixed;
       right: 12px;
@@ -99,7 +276,29 @@
   </style>
 </head>
 <body>
-  <div id="bootStatus">Loading LeadNest OBB...</div>
+  <div id="bootStatus" role="status" aria-live="polite">
+    <div class="boot-stage">
+      <div class="boot-emblem" aria-hidden="true">
+        <div class="boot-pulse"></div>
+        <div class="boot-ring"></div>
+        <div class="boot-ring-inner"></div>
+        <div class="boot-logo-wrap">
+          <img id="bootLogoImg" src="./Logo.png" alt="LeadNest OBB" />
+          <span id="bootLogoFallback" class="boot-logo-fallback">LN</span>
+        </div>
+      </div>
+      <div id="bootTitle" class="boot-brand">LeadNest OBB</div>
+      <div id="bootSub" class="boot-sub">Connecting to workspace...</div>
+      <div class="boot-bar-track" aria-hidden="true">
+        <div class="boot-bar-fill"></div>
+      </div>
+      <div id="bootActions" class="boot-actions">
+        <button type="button" id="bootRetryBtn" class="boot-btn primary">Retry</button>
+        <a id="bootDirectLink" href="#" target="_blank" rel="noopener noreferrer" class="boot-btn">Open direct</a>
+      </div>
+    </div>
+  </div>
+
   <iframe id="appFrame" allow="clipboard-read; clipboard-write" referrerpolicy="strict-origin-when-cross-origin"></iframe>
 
   <div id="lnAlertToast" role="status" aria-live="polite">
@@ -123,19 +322,70 @@
         if (res.ok) {
           const cfg = await res.json();
           if (cfg && cfg.execUrl) execUrl = String(cfg.execUrl).trim();
-          if (cfg && cfg.appName) document.title = String(cfg.appName).trim();
+          if (cfg && cfg.appName) {
+            const name = String(cfg.appName).trim();
+            document.title = name;
+            const bootTitle = document.getElementById('bootTitle');
+            if (bootTitle) bootTitle.textContent = name;
+          }
         }
       } catch (_) {}
 
       const frame = document.getElementById('appFrame');
       const status = document.getElementById('bootStatus');
+      const bootSub = document.getElementById('bootSub');
+      const bootActions = document.getElementById('bootActions');
+      const bootRetryBtn = document.getElementById('bootRetryBtn');
+      const bootDirectLink = document.getElementById('bootDirectLink');
+      const bootLogoImg = document.getElementById('bootLogoImg');
+      const bootLogoFallback = document.getElementById('bootLogoFallback');
+
+      if (bootLogoImg && bootLogoFallback) {
+        bootLogoImg.addEventListener('error', () => {
+          bootLogoImg.style.display = 'none';
+          bootLogoFallback.style.display = 'block';
+        });
+      }
+
       const search = window.location.search || '';
       const sep = execUrl.indexOf('?') === -1 ? '?' : '&';
       const targetUrl = search ? execUrl + sep + search.slice(1) : execUrl;
+      if (bootDirectLink) bootDirectLink.href = targetUrl;
 
-      frame.addEventListener('load', () => {
-        if (status) status.style.display = 'none';
-      });
+      let bootDone = false;
+      function hideBootScreen() {
+        if (bootDone) return;
+        bootDone = true;
+        clearTimeout(slowTimer);
+        if (status) {
+          status.classList.add('is-hidden');
+          setTimeout(() => { status.style.display = 'none'; }, 480);
+        }
+      }
+
+      let slowTimer = setTimeout(() => {
+        if (!bootDone) {
+          if (bootSub) bootSub.textContent = 'Waking up Apps Script (cold start)...';
+          if (bootActions) bootActions.classList.add('show');
+        }
+      }, 7000);
+
+      if (bootRetryBtn) {
+        bootRetryBtn.addEventListener('click', () => {
+          if (bootSub) bootSub.textContent = 'Retrying connection...';
+          if (bootActions) bootActions.classList.remove('show');
+          clearTimeout(slowTimer);
+          slowTimer = setTimeout(() => {
+            if (!bootDone) {
+              if (bootSub) bootSub.textContent = 'Still taking longer than usual.';
+              if (bootActions) bootActions.classList.add('show');
+            }
+          }, 7000);
+          frame.src = targetUrl + (targetUrl.indexOf('?') === -1 ? '?' : '&') + '_r=' + Date.now();
+        });
+      }
+
+      frame.addEventListener('load', hideBootScreen);
       frame.src = targetUrl;
 
       let swReg = null;
@@ -278,8 +528,14 @@
 
       window.addEventListener('message', (event) => {
         const data = event && event.data;
-        if (!data || data.type !== 'LN_URGENT_ALERT') return;
-        triggerAlert(data);
+        if (!data) return;
+        if (data.type === 'LN_READY') {
+          hideBootScreen();
+          return;
+        }
+        if (data.type === 'LN_URGENT_ALERT') {
+          triggerAlert(data);
+        }
       });
 
       syncUiButtons();
