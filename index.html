@@ -1,520 +1,419 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>LeadNest OBB</title>
-  <meta name="theme-color" content="#143c44" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="LeadNest OBB" />
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="apple-touch-icon" href="./Logo.png" />
-  <link rel="icon" type="image/png" href="./Logo.png" />
+  <meta name="theme-color" content="#143c44">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="LeadNest OBB">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./Logo.png">
+  <link rel="icon" type="image/png" href="./Logo.png">
   <style>
     :root {
-      --ln-glow: rgba(20, 184, 166, 0.28);
-      --ln-surface: #eef2f3;
+      --bg: #eef2f3;
+      --surface: #ffffff;
+      --primary: #143c44;
+      --primary-hover: #0e2d33;
+      --text: #13282d;
+      --text-muted: #5b7076;
+      --border: rgba(20, 60, 68, 0.14);
+      --accent-lavender: #cfc4f2;
+      --accent-mint: #7fd89b;
+      --accent-lime: #b7e84b;
     }
-    * { box-sizing: border-box; }
-    html, body, iframe {
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
       margin: 0;
       padding: 0;
       width: 100%;
       height: 100%;
-      border: 0;
-      display: block;
-      background: var(--ln-surface);
       overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
     }
-    #bootStatus {
+
+    #appFrame {
       position: fixed;
       inset: 0;
-      z-index: 60;
-      display: grid;
-      place-items: center;
-      padding: 24px;
-      background:
-        radial-gradient(circle at 50% 38%, rgba(20, 184, 166, 0.16), transparent 46%),
-        radial-gradient(circle at 50% 100%, rgba(20, 60, 68, 0.55), transparent 55%),
-        linear-gradient(160deg, #0d2a30 0%, #091d22 55%, #07161a 100%);
-      color: #f1f7f8;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.45s ease;
-    }
-    #bootStatus.is-hidden {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-    }
-    .boot-stage {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      width: min(320px, 100%);
-    }
-    .boot-emblem {
-      position: relative;
-      width: 96px;
-      height: 96px;
-      display: grid;
-      place-items: center;
-      margin-bottom: 22px;
-    }
-    .boot-ring {
-      position: absolute;
-      inset: 0;
-      border-radius: 50%;
-      border: 2px solid rgba(255, 255, 255, 0.08);
-      border-top-color: #2dd4bf;
-      border-right-color: rgba(45, 212, 191, 0.45);
-      animation: bootSpin 1.35s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
-    }
-    .boot-ring-inner {
-      position: absolute;
-      inset: 9px;
-      border-radius: 50%;
-      border: 1.5px solid rgba(255, 255, 255, 0.06);
-      border-bottom-color: rgba(94, 234, 212, 0.65);
-      animation: bootSpinRev 2.2s linear infinite;
-    }
-    .boot-pulse {
-      position: absolute;
-      inset: 14px;
-      border-radius: 50%;
-      background: radial-gradient(circle, var(--ln-glow) 0%, transparent 70%);
-      animation: bootPulse 2s ease-in-out infinite;
-    }
-    .boot-logo-wrap {
-      position: relative;
-      z-index: 2;
-      width: 58px;
-      height: 58px;
-      border-radius: 16px;
-      background: linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04));
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.22);
-      display: grid;
-      place-items: center;
-      overflow: hidden;
-      backdrop-filter: blur(8px);
-    }
-    .boot-logo-wrap img {
-      width: 42px;
-      height: 42px;
-      object-fit: contain;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: var(--bg);
       display: block;
     }
-    .boot-logo-fallback {
+
+    /* Mobile Install-First Overlay */
+    #installGate {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
       display: none;
-      font-size: 20px;
-      font-weight: 800;
-      letter-spacing: -0.04em;
-      color: #5eead4;
-    }
-    .boot-brand {
-      font-size: 20px;
-      font-weight: 700;
-      letter-spacing: 0.01em;
-      color: #f8fafc;
-      margin: 0 0 6px;
-    }
-    .boot-sub {
-      font-size: 12.5px;
-      color: rgba(226, 238, 240, 0.68);
-      min-height: 18px;
-      margin: 0 0 18px;
-    }
-    .boot-bar-track {
-      width: 210px;
-      height: 4px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.1);
-      overflow: hidden;
-      position: relative;
-      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
-    }
-    .boot-bar-fill {
-      position: absolute;
-      inset: 0 auto 0 0;
-      width: 42%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, #0d9488 0%, #5eead4 60%, #99f6e4 100%);
-      box-shadow: 0 0 14px rgba(45, 212, 191, 0.7);
-      animation: bootSlide 1.45s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-    }
-    .boot-actions {
-      display: none;
-      margin-top: 20px;
-      gap: 8px;
+      align-items: center;
       justify-content: center;
-      flex-wrap: wrap;
+      padding: 20px;
+      background:
+        radial-gradient(900px 540px at 15% 10%, rgba(20, 60, 68, 0.22), transparent 60%),
+        radial-gradient(800px 500px at 85% 15%, rgba(207, 196, 242, 0.30), transparent 58%),
+        radial-gradient(760px 480px at 50% 95%, rgba(127, 216, 155, 0.18), transparent 60%),
+        linear-gradient(160deg, #e6edef 0%, #dde5e8 100%);
     }
-    .boot-actions.show { display: flex; }
-    .boot-btn {
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 999px;
-      padding: 7px 14px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      color: #f1f7f8;
-      background: rgba(255, 255, 255, 0.08);
-      text-decoration: none;
+    #installGate.open { display: flex; }
+
+    .install-card {
+      width: 100%;
+      max-width: 390px;
+      background: rgba(255, 255, 255, 0.90);
+      backdrop-filter: blur(26px) saturate(180%);
+      -webkit-backdrop-filter: blur(26px) saturate(180%);
+      border: 0.5px solid rgba(255, 255, 255, 0.85);
+      border-radius: 22px;
+      padding: 26px 22px 22px;
+      text-align: center;
+      box-shadow: 0 28px 72px rgba(12, 38, 43, 0.18), 0 6px 20px rgba(12, 38, 43, 0.08);
     }
-    .boot-btn.primary {
-      background: #0d9488;
-      border-color: rgba(94, 234, 212, 0.45);
+
+    .install-logo {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 14px;
+      border-radius: 18px;
+      object-fit: cover;
+      display: block;
+      box-shadow: 0 12px 26px rgba(20, 60, 68, 0.26);
     }
-    @keyframes bootSpin { to { transform: rotate(360deg); } }
-    @keyframes bootSpinRev { to { transform: rotate(-360deg); } }
-    @keyframes bootPulse {
-      0%, 100% { transform: scale(0.92); opacity: 0.55; }
-      50% { transform: scale(1.12); opacity: 1; }
+
+    .install-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 750;
+      letter-spacing: -0.025em;
+      color: var(--text);
     }
-    @keyframes bootSlide {
-      0% { transform: translateX(-110%); }
-      100% { transform: translateX(260%); }
+
+    .install-sub {
+      margin: 6px 0 18px;
+      font-size: 13px;
+      line-height: 1.48;
+      color: var(--text-muted);
     }
-    #lnAlertDock {
-      position: fixed;
-      right: 12px;
-      bottom: max(12px, env(safe-area-inset-bottom));
-      z-index: 40;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 8px;
-      border-radius: 999px;
-      background: rgba(16, 36, 41, 0.92);
-      color: #fff;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      font-size: 12px;
-      box-shadow: 0 8px 24px rgba(12, 38, 43, 0.25);
-      backdrop-filter: blur(8px);
-    }
-    #lnAlertDock button {
+
+    .btn-install {
+      width: 100%;
+      min-height: 44px;
       border: 0;
-      border-radius: 999px;
-      padding: 5px 10px;
-      font-size: 11.5px;
-      font-weight: 600;
-      cursor: pointer;
-      color: #fff;
-      background: rgba(255, 255, 255, 0.14);
-      white-space: nowrap;
-    }
-    #lnAlertDock button.primary { background: #0d9488; }
-    #lnAlertToast {
-      position: fixed;
-      right: 12px;
-      top: max(12px, env(safe-area-inset-top));
-      z-index: 50;
-      max-width: min(340px, calc(100vw - 24px));
-      padding: 12px 14px;
       border-radius: 12px;
-      background: #102429;
-      color: #fff;
-      border-left: 4px solid #f59e0b;
-      box-shadow: 0 12px 30px rgba(12, 38, 43, 0.3);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--primary);
+      color: #f4f7f7;
+      font-size: 14px;
+      font-weight: 650;
+      font-family: inherit;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(20, 60, 68, 0.26);
+      transition: background 0.16s ease, transform 0.14s ease;
+    }
+    .btn-install:hover { background: var(--primary-hover); }
+    .btn-install:active { transform: scale(0.98); }
+
+    .ios-hint {
       display: none;
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: rgba(207, 196, 242, 0.28);
+      border: 1px solid rgba(20, 60, 68, 0.14);
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--text);
+    }
+
+    .link-continue {
+      display: inline-block;
+      margin-top: 14px;
+      background: transparent;
+      border: 0;
+      padding: 4px 8px;
+      color: var(--primary);
+      font-size: 12.5px;
+      font-weight: 600;
+      font-family: inherit;
+      text-decoration: underline;
       cursor: pointer;
     }
-    #lnAlertToast.show { display: block; }
-    #lnAlertToast .t-title { font-size: 13px; font-weight: 700; margin-bottom: 3px; }
-    #lnAlertToast .t-body { font-size: 12px; opacity: 0.9; line-height: 1.35; }
+
+    /* New Version Available Popup */
+    #updateModal {
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(12, 38, 43, 0.48);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    #updateModal.open { display: flex; }
+
+    .update-card {
+      width: 100%;
+      max-width: 340px;
+      background: var(--surface);
+      border-radius: 18px;
+      padding: 22px 20px 18px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(12, 38, 43, 0.25);
+    }
+
+    .update-title {
+      margin: 0 0 6px;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .update-sub {
+      margin: 0 0 16px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+
+    .btn-update-now {
+      width: 100%;
+      min-height: 40px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #f4f7f7;
+      font-size: 13.5px;
+      font-weight: 650;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .btn-update-later {
+      margin-top: 8px;
+      background: transparent;
+      border: 0;
+      padding: 6px 10px;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
-  <div id="bootStatus" role="status" aria-live="polite">
-    <div class="boot-stage">
-      <div class="boot-emblem" aria-hidden="true">
-        <div class="boot-pulse"></div>
-        <div class="boot-ring"></div>
-        <div class="boot-ring-inner"></div>
-        <div class="boot-logo-wrap">
-          <img id="bootLogoImg" src="./Logo.png" alt="LeadNest OBB" />
-          <span id="bootLogoFallback" class="boot-logo-fallback">LN</span>
-        </div>
+  <iframe
+    id="appFrame"
+    src="about:blank"
+    title="LeadNest OBB"
+    allow="clipboard-read; clipboard-write"
+    allowfullscreen
+  ></iframe>
+
+  <div id="installGate" role="dialog" aria-modal="true" aria-label="Install LeadNest OBB">
+    <div class="install-card">
+      <img class="install-logo" src="./Logo.png" alt="LeadNest OBB Logo">
+      <h1 class="install-title">LeadNest OBB</h1>
+      <p class="install-sub">Install the app on your phone for faster launch, full-screen view, and daily PIN access.</p>
+      <button type="button" class="btn-install" id="btnInstallPwa">Install LeadNest OBB</button>
+      <div class="ios-hint" id="iosHint">
+        On iPhone/iPad Safari, tap <strong>Share</strong> → <strong>Add to Home Screen</strong>.
       </div>
-      <div id="bootTitle" class="boot-brand">LeadNest OBB</div>
-      <div id="bootSub" class="boot-sub">Connecting to workspace...</div>
-      <div class="boot-bar-track" aria-hidden="true">
-        <div class="boot-bar-fill"></div>
-      </div>
-      <div id="bootActions" class="boot-actions">
-        <button type="button" id="bootRetryBtn" class="boot-btn primary">Retry</button>
-        <a id="bootDirectLink" href="#" target="_blank" rel="noopener noreferrer" class="boot-btn">Open direct</a>
-      </div>
+      <button type="button" class="link-continue" id="btnContinueBrowser">Continue in browser instead</button>
     </div>
   </div>
 
-  <iframe id="appFrame" allow="clipboard-read; clipboard-write" referrerpolicy="strict-origin-when-cross-origin"></iframe>
-
-  <div id="lnAlertToast" role="status" aria-live="polite">
-    <div class="t-title" id="lnToastTitle">Urgent Lead Alert</div>
-    <div class="t-body" id="lnToastBody"></div>
-  </div>
-
-  <div id="lnAlertDock">
-    <button type="button" id="lnNotifyBtn" class="primary">Enable Alerts</button>
-    <button type="button" id="lnMuteBtn">Sound On</button>
-    <button type="button" id="lnTestBtn" title="Test tone & popup">Test</button>
+  <div id="updateModal" role="dialog" aria-modal="true" aria-label="Update available">
+    <div class="update-card">
+      <h2 class="update-title">New Version Available</h2>
+      <p class="update-sub">A new update of LeadNest OBB is ready. Reload now to download the latest version.</p>
+      <button type="button" class="btn-update-now" id="btnUpdateNow">Update &amp; Reload</button>
+      <button type="button" class="btn-update-later" id="btnUpdateLater">Later</button>
+    </div>
   </div>
 
   <script>
-    (async function () {
+    (function () {
       const FALLBACK_EXEC_URL = 'https://script.google.com/macros/s/AKfycbyuZPRuGY4y4qHVSgqKC6x4b549Lm7SWtiH6D3hdUn_AB9p3k4R4BQLB47JVOdPDLi47Q/exec';
-      const BOOT_SEEN_KEY = 'ln_obb_boot_seen_ts';
-      const RESUME_WINDOW_MS = 6 * 60 * 60 * 1000; // 6 hours
-      let execUrl = FALLBACK_EXEC_URL;
-
-      try {
-        const res = await fetch('./config.json', { cache: 'no-store' });
-        if (res.ok) {
-          const cfg = await res.json();
-          if (cfg && cfg.execUrl) execUrl = String(cfg.execUrl).trim();
-          if (cfg && cfg.appName) {
-            const name = String(cfg.appName).trim();
-            document.title = name;
-            const bootTitle = document.getElementById('bootTitle');
-            if (bootTitle) bootTitle.textContent = name;
-          }
-        }
-      } catch (_) {}
 
       const frame = document.getElementById('appFrame');
-      const status = document.getElementById('bootStatus');
-      const bootSub = document.getElementById('bootSub');
-      const bootActions = document.getElementById('bootActions');
-      const bootRetryBtn = document.getElementById('bootRetryBtn');
-      const bootDirectLink = document.getElementById('bootDirectLink');
-      const bootLogoImg = document.getElementById('bootLogoImg');
-      const bootLogoFallback = document.getElementById('bootLogoFallback');
+      const gate = document.getElementById('installGate');
+      const btnInstall = document.getElementById('btnInstallPwa');
+      const btnContinue = document.getElementById('btnContinueBrowser');
+      const iosHint = document.getElementById('iosHint');
 
-      if (bootLogoImg && bootLogoFallback) {
-        bootLogoImg.addEventListener('error', () => {
-          bootLogoImg.style.display = 'none';
-          bootLogoFallback.style.display = 'block';
-        });
+      const updateModal = document.getElementById('updateModal');
+      const btnUpdateNow = document.getElementById('btnUpdateNow');
+      const btnUpdateLater = document.getElementById('btnUpdateLater');
+
+      let deferredPrompt = null;
+      let waitingWorker = null;
+      let refreshing = false;
+      let resolvedExecUrl = FALLBACK_EXEC_URL;
+
+      function buildTargetUrl(baseUrl) {
+        const cleanBase = (baseUrl || FALLBACK_EXEC_URL).trim();
+        const params = new URLSearchParams(window.location.search || '');
+        const u = (params.get('u') || '').trim();
+        if (u) {
+          return cleanBase + '?u=' + encodeURIComponent(u);
+        }
+        return cleanBase;
       }
 
-      const lastBootTs = Number(sessionStorage.getItem(BOOT_SEEN_KEY) || 0);
-      const isQuickResume = lastBootTs > 0 && (Date.now() - lastBootTs) < RESUME_WINDOW_MS;
-      if (isQuickResume && status) {
-        status.classList.add('is-hidden');
-        status.style.display = 'none';
-      }
-
-      const search = window.location.search || '';
-      const sep = execUrl.indexOf('?') === -1 ? '?' : '&';
-      const targetUrl = search ? execUrl + sep + search.slice(1) : execUrl;
-      if (bootDirectLink) bootDirectLink.href = targetUrl;
-
-      let bootDone = isQuickResume;
-      function hideBootScreen() {
-        sessionStorage.setItem(BOOT_SEEN_KEY, String(Date.now()));
-        if (bootDone) return;
-        bootDone = true;
-        clearTimeout(slowTimer);
-        if (status) {
-          status.classList.add('is-hidden');
-          setTimeout(() => { status.style.display = 'none'; }, 480);
+      function applyFrameUrl(baseUrl) {
+        resolvedExecUrl = (baseUrl || FALLBACK_EXEC_URL).trim();
+        const target = buildTargetUrl(resolvedExecUrl);
+        if (frame.src !== target) {
+          frame.src = target;
         }
       }
 
-      let slowTimer = setTimeout(() => {
-        if (!bootDone) {
-          if (bootSub) bootSub.textContent = 'Waking up workspace...';
-          if (bootActions) bootActions.classList.add('show');
-        }
-      }, 7000);
+      function fetchLatestExecUrl() {
+        return fetch('./config.json', { cache: 'no-store' })
+          .then(function (res) {
+            if (!res.ok) throw new Error('config fetch failed');
+            return res.json();
+          })
+          .then(function (data) {
+            if (data && typeof data.execUrl === 'string' && data.execUrl.startsWith('https://script.google.com/')) {
+              return data.execUrl.trim();
+            }
+            return FALLBACK_EXEC_URL;
+          })
+          .catch(function () {
+            return FALLBACK_EXEC_URL;
+          });
+      }
 
-      if (bootRetryBtn) {
-        bootRetryBtn.addEventListener('click', () => {
-          if (bootSub) bootSub.textContent = 'Retrying connection...';
-          if (bootActions) bootActions.classList.remove('show');
-          frame.src = targetUrl + (targetUrl.indexOf('?') === -1 ? '?' : '&') + '_r=' + Date.now();
+      function loadAppFrame() {
+        applyFrameUrl(resolvedExecUrl);
+        gate.classList.remove('open');
+        fetchLatestExecUrl().then(function (latestUrl) {
+          applyFrameUrl(latestUrl);
         });
       }
 
-      function markActiveSession() {
-        sessionStorage.setItem(BOOT_SEEN_KEY, String(Date.now()));
+      function isStandalone() {
+        return (
+          window.matchMedia('(display-mode: standalone)').matches ||
+          window.navigator.standalone === true
+        );
       }
 
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') {
-          markActiveSession();
-          if (status && sessionStorage.getItem(BOOT_SEEN_KEY)) {
-            status.classList.add('is-hidden');
-            status.style.display = 'none';
+      function isMobileDevice() {
+        return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+      }
+
+      function isIosSafari() {
+        const ua = navigator.userAgent || '';
+        return /iPhone|iPad|iPod/i.test(ua) && /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS/i.test(ua);
+      }
+
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (btnInstall) btnInstall.style.display = 'block';
+      });
+
+      window.addEventListener('appinstalled', function () {
+        deferredPrompt = null;
+        loadAppFrame();
+      });
+
+      if (btnInstall) {
+        btnInstall.addEventListener('click', function () {
+          if (deferredPrompt) {
+            deferredPrompt.prompt();
+            deferredPrompt.userChoice.finally(function () {
+              deferredPrompt = null;
+            });
+          } else if (isIosSafari() && iosHint) {
+            iosHint.style.display = 'block';
+          } else {
+            loadAppFrame();
           }
-          try {
-            frame.contentWindow && frame.contentWindow.postMessage({ type: 'LN_APP_RESUMED' }, '*');
-          } catch (_) {}
-        } else {
-          markActiveSession();
-        }
-      });
+        });
+      }
 
-      window.addEventListener('pageshow', (e) => {
-        markActiveSession();
-        if (e.persisted && status) {
-          status.classList.add('is-hidden');
-          status.style.display = 'none';
-        }
-      });
+      if (btnContinue) {
+        btnContinue.addEventListener('click', function () {
+          loadAppFrame();
+        });
+      }
 
-      frame.addEventListener('load', hideBootScreen);
-      frame.src = targetUrl;
+      function showUpdatePopup(worker) {
+        waitingWorker = worker;
+        if (updateModal) updateModal.classList.add('open');
+      }
 
-      let swReg = null;
+      if (btnUpdateNow) {
+        btnUpdateNow.addEventListener('click', function () {
+          if (waitingWorker) {
+            waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+          } else {
+            window.location.reload();
+          }
+        });
+      }
+
+      if (btnUpdateLater) {
+        btnUpdateLater.addEventListener('click', function () {
+          if (updateModal) updateModal.classList.remove('open');
+        });
+      }
+
       if ('serviceWorker' in navigator) {
-        window.addEventListener('load', async () => {
-          try {
-            swReg = await navigator.serviceWorker.register('./sw.js');
-          } catch (_) {}
+        navigator.serviceWorker.addEventListener('controllerchange', function () {
+          if (refreshing) return;
+          refreshing = true;
+          window.location.reload();
         });
-      }
 
-      // ---- Sound & Alert Engine ----
-      const MUTE_KEY = 'ln_obb_muted';
-      let isMuted = localStorage.getItem(MUTE_KEY) === '1';
-      let audioCtx = null;
-      let toastTimer = null;
-
-      const notifyBtn = document.getElementById('lnNotifyBtn');
-      const muteBtn = document.getElementById('lnMuteBtn');
-      const testBtn = document.getElementById('lnTestBtn');
-      const toastEl = document.getElementById('lnAlertToast');
-      const toastTitle = document.getElementById('lnToastTitle');
-      const toastBody = document.getElementById('lnToastBody');
-
-      function syncUiButtons() {
-        muteBtn.textContent = isMuted ? 'Muted' : 'Sound On';
-        if (!('Notification' in window)) {
-          notifyBtn.style.display = 'none';
-        } else if (Notification.permission === 'granted') {
-          notifyBtn.textContent = 'Alerts On';
-          notifyBtn.classList.remove('primary');
-        } else {
-          notifyBtn.textContent = 'Enable Alerts';
-          notifyBtn.classList.add('primary');
-        }
-      }
-
-      function unlockAudio() {
-        try {
-          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-          if (audioCtx.state === 'suspended') audioCtx.resume();
-        } catch (_) {}
-      }
-      window.addEventListener('pointerdown', unlockAudio, { once: true });
-
-      function playToneSequence(freqs, durSec, gapSec, gainVal) {
-        if (isMuted) return;
-        unlockAudio();
-        if (!audioCtx) return;
-        let t = audioCtx.currentTime;
-        freqs.forEach((f) => {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(f, t);
-          gain.gain.setValueAtTime(0.0001, t);
-          gain.gain.exponentialRampToValueAtTime(gainVal, t + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.0001, t + durSec);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(t);
-          osc.stop(t + durSec + 0.02);
-          t += durSec + gapSec;
-        });
-      }
-
-      function playUrgentTone(kind) {
-        if (kind === 'overdue') playToneSequence([880, 660, 880], 0.14, 0.08, 0.16);
-        else if (kind === 'new') playToneSequence([587.33, 880], 0.16, 0.06, 0.14);
-        else if (kind === 'visit') playToneSequence([523.25, 659.25, 783.99], 0.13, 0.05, 0.13);
-        else playToneSequence([659.25], 0.2, 0.05, 0.12);
-      }
-
-      function showInShellToast(title, body) {
-        toastTitle.textContent = title || 'Urgent Lead Alert';
-        toastBody.textContent = body || '';
-        toastEl.classList.add('show');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 7000);
-      }
-
-      async function showOsNotification(title, body, tag) {
-        if (!('Notification' in window) || Notification.permission !== 'granted') return;
-        const opts = {
-          body: body || '',
-          icon: './Logo.png',
-          badge: './Logo.png',
-          tag: tag || 'ln-obb-urgent',
-          renotify: true
-        };
-        try {
-          const reg = swReg || (await navigator.serviceWorker.getRegistration());
-          if (reg && reg.showNotification) {
-            await reg.showNotification(title, opts);
-            return;
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function (reg) {
+          if (reg.waiting && navigator.serviceWorker.controller) {
+            showUpdatePopup(reg.waiting);
           }
-        } catch (_) {}
-        try { new Notification(title, opts); } catch (_) {}
+
+          reg.addEventListener('updatefound', function () {
+            const newWorker = reg.installing;
+            if (!newWorker) return;
+            newWorker.addEventListener('statechange', function () {
+              if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                showUpdatePopup(newWorker);
+              }
+            });
+          });
+
+          reg.update().catch(function () {});
+          setInterval(function () {
+            reg.update().catch(function () {});
+          }, 30 * 60 * 1000);
+        }).catch(function () {});
       }
 
-      function triggerAlert(payload) {
-        const title = String(payload.title || 'LeadNest OBB Alert');
-        const body = String(payload.body || '');
-        const kind = String(payload.kind || 'today');
-        const tag = String(payload.tag || ('ln-' + kind));
-        playUrgentTone(kind);
-        showInShellToast(title, body);
-        showOsNotification(title, body, tag);
-      }
-
-      notifyBtn.addEventListener('click', async () => {
-        unlockAudio();
-        if (!('Notification' in window)) return;
-        try { await Notification.requestPermission(); } catch (_) {}
-        syncUiButtons();
-      });
-
-      muteBtn.addEventListener('click', () => {
-        isMuted = !isMuted;
-        localStorage.setItem(MUTE_KEY, isMuted ? '1' : '0');
-        syncUiButtons();
-      });
-
-      testBtn.addEventListener('click', () => {
-        unlockAudio();
-        triggerAlert({
-          kind: 'new',
-          title: 'LeadNest OBB Test Alert',
-          body: 'Sound tone and popup notifications are working.',
-          tag: 'ln-test'
+      if (isMobileDevice() && !isStandalone()) {
+        gate.classList.add('open');
+        if (isIosSafari() && iosHint) iosHint.style.display = 'block';
+        applyFrameUrl(FALLBACK_EXEC_URL);
+        fetchLatestExecUrl().then(function (latestUrl) {
+          applyFrameUrl(latestUrl);
         });
-      });
-
-      toastEl.addEventListener('click', () => {
-        toastEl.classList.remove('show');
-        window.focus();
-      });
-
-      window.addEventListener('message', (event) => {
-        const data = event && event.data;
-        if (!data) return;
-        if (data.type === 'LN_READY') hideBootScreen();
-        if (data.type === 'LN_URGENT_ALERT') triggerAlert(data);
-      });
-
-      syncUiButtons();
+      } else {
+        loadAppFrame();
+      }
     })();
   </script>
 </body>
