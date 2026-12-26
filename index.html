@@ -132,7 +132,7 @@
       100% { transform: translateX(260%); }
     }
 
-    /* Mobile Install-First Overlay */
+    /* Strict Mobile Install Gate */
     #installGate {
       position: fixed;
       inset: 0;
@@ -152,7 +152,7 @@
     .install-card {
       width: 100%;
       max-width: 390px;
-      background: rgba(255, 255, 255, 0.90);
+      background: rgba(255, 255, 255, 0.92);
       backdrop-filter: blur(26px) saturate(180%);
       -webkit-backdrop-filter: blur(26px) saturate(180%);
       border: 0.5px solid rgba(255, 255, 255, 0.85);
@@ -216,9 +216,15 @@
       color: var(--text);
     }
 
-    .link-continue {
-      display: inline-block;
+    .browser-actions {
       margin-top: 14px;
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .link-action {
       background: transparent;
       border: 0;
       padding: 4px 8px;
@@ -228,6 +234,13 @@
       font-family: inherit;
       text-decoration: underline;
       cursor: pointer;
+    }
+
+    .copy-status {
+      margin-top: 6px;
+      min-height: 16px;
+      font-size: 11.5px;
+      color: var(--text-muted);
     }
 
     /* New Version Available Popup */
@@ -313,12 +326,16 @@
     <div class="install-card">
       <img class="install-logo" src="./Logo.png" alt="LeadNest OBB Logo">
       <h1 class="install-title">LeadNest OBB</h1>
-      <p class="install-sub">Install the app on your phone for faster launch, full-screen view, and daily PIN access.</p>
+      <p class="install-sub">Installation is required on mobile. Install the app on your home screen for full-screen access.</p>
       <button type="button" class="btn-install" id="btnInstallPwa">Install LeadNest OBB</button>
       <div class="ios-hint" id="iosHint">
         On iPhone/iPad Safari, tap <strong>Share</strong> → <strong>Add to Home Screen</strong>.
       </div>
-      <button type="button" class="link-continue" id="btnContinueBrowser">Continue in browser instead</button>
+      <div class="browser-actions">
+        <button type="button" class="link-action" id="btnOpenDirectUrl">Open link in browser</button>
+        <button type="button" class="link-action" id="btnCopyUrl">Copy link</button>
+      </div>
+      <div class="copy-status" id="copyStatus" aria-live="polite"></div>
     </div>
   </div>
 
@@ -339,7 +356,9 @@
       const splash = document.getElementById('bootSplash');
       const gate = document.getElementById('installGate');
       const btnInstall = document.getElementById('btnInstallPwa');
-      const btnContinue = document.getElementById('btnContinueBrowser');
+      const btnOpenDirect = document.getElementById('btnOpenDirectUrl');
+      const btnCopyUrl = document.getElementById('btnCopyUrl');
+      const copyStatus = document.getElementById('copyStatus');
       const iosHint = document.getElementById('iosHint');
 
       const updateModal = document.getElementById('updateModal');
@@ -357,11 +376,11 @@
 
       if (frame) {
         frame.addEventListener('load', function () {
-          setTimeout(hideSplash, 220);
+          if (frame.src && frame.src !== 'about:blank') {
+            setTimeout(hideSplash, 220);
+          }
         });
       }
-      // Safety fallback in case load fires late on slow mobile data
-      setTimeout(hideSplash, 6500);
 
       function buildTargetUrl(baseUrl) {
         const cleanBase = (baseUrl || FALLBACK_EXEC_URL).trim();
@@ -399,8 +418,9 @@
       }
 
       function loadAppFrame() {
-        applyFrameUrl(resolvedExecUrl);
         gate.classList.remove('open');
+        setTimeout(hideSplash, 6500);
+        applyFrameUrl(resolvedExecUrl);
         fetchLatestExecUrl().then(function (latestUrl) {
           applyFrameUrl(latestUrl);
         });
@@ -422,6 +442,14 @@
         return /iPhone|iPad|iPod/i.test(ua) && /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS/i.test(ua);
       }
 
+      function showManualInstallHint() {
+        if (!iosHint) return;
+        iosHint.innerHTML = isIosSafari()
+          ? 'On iPhone/iPad Safari, tap <strong>Share</strong> → <strong>Add to Home Screen</strong>.'
+          : 'Tap the browser menu (<strong>⋮</strong>) → <strong>Install app</strong> or <strong>Add to Home screen</strong>.';
+        iosHint.style.display = 'block';
+      }
+
       window.addEventListener('beforeinstallprompt', function (e) {
         e.preventDefault();
         deferredPrompt = e;
@@ -440,17 +468,31 @@
             deferredPrompt.userChoice.finally(function () {
               deferredPrompt = null;
             });
-          } else if (isIosSafari() && iosHint) {
-            iosHint.style.display = 'block';
           } else {
-            loadAppFrame();
+            showManualInstallHint();
           }
         });
       }
 
-      if (btnContinue) {
-        btnContinue.addEventListener('click', function () {
-          loadAppFrame();
+      if (btnOpenDirect) {
+        btnOpenDirect.addEventListener('click', function () {
+          showManualInstallHint();
+          window.open(window.location.href, '_blank', 'noopener,noreferrer');
+        });
+      }
+
+      if (btnCopyUrl) {
+        btnCopyUrl.addEventListener('click', function () {
+          const shareUrl = window.location.href;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(shareUrl).then(function () {
+              if (copyStatus) copyStatus.textContent = 'Link copied. Paste it in Safari or Chrome to install.';
+            }).catch(function () {
+              if (copyStatus) copyStatus.textContent = shareUrl;
+            });
+          } else if (copyStatus) {
+            copyStatus.textContent = shareUrl;
+          }
         });
       }
 
@@ -507,11 +549,7 @@
       if (isMobileDevice() && !isStandalone()) {
         hideSplash();
         gate.classList.add('open');
-        if (isIosSafari() && iosHint) iosHint.style.display = 'block';
-        applyFrameUrl(FALLBACK_EXEC_URL);
-        fetchLatestExecUrl().then(function (latestUrl) {
-          applyFrameUrl(latestUrl);
-        });
+        if (isIosSafari()) showManualInstallHint();
       } else {
         loadAppFrame();
       }
