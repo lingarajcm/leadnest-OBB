@@ -50,6 +50,88 @@
       display: block;
     }
 
+    /* Graphic-Only Animated Splash Screen */
+    #bootSplash {
+      position: fixed;
+      inset: 0;
+      z-index: 9000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      background:
+        radial-gradient(900px 540px at 15% 10%, rgba(20, 60, 68, 0.18), transparent 60%),
+        radial-gradient(800px 500px at 85% 15%, rgba(207, 196, 242, 0.28), transparent 58%),
+        radial-gradient(760px 480px at 50% 95%, rgba(127, 216, 155, 0.16), transparent 60%),
+        linear-gradient(160deg, #e6edef 0%, #dde5e8 100%);
+      opacity: 1;
+      visibility: visible;
+      transition: opacity 0.32s ease, visibility 0.32s ease;
+    }
+    #bootSplash.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .splash-mark {
+      position: relative;
+      width: 72px;
+      height: 72px;
+      border-radius: 20px;
+      background: var(--primary);
+      color: #f4f7f7;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      box-shadow: 0 16px 36px rgba(20, 60, 68, 0.28);
+      animation: lnPulse 1.6s ease-in-out infinite;
+    }
+
+    .splash-mark::after {
+      content: "";
+      position: absolute;
+      inset: -6px;
+      border-radius: 24px;
+      border: 2px solid rgba(20, 60, 68, 0.22);
+      animation: lnRing 1.6s ease-out infinite;
+    }
+
+    .splash-bar {
+      width: 120px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(20, 60, 68, 0.12);
+      overflow: hidden;
+    }
+
+    .splash-bar-fill {
+      width: 42%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--primary), #2f8b88);
+      animation: lnSlide 1.2s ease-in-out infinite;
+    }
+
+    @keyframes lnPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+
+    @keyframes lnRing {
+      0% { transform: scale(0.96); opacity: 0.7; }
+      100% { transform: scale(1.18); opacity: 0; }
+    }
+
+    @keyframes lnSlide {
+      0% { transform: translateX(-110%); }
+      100% { transform: translateX(260%); }
+    }
+
     /* Mobile Install-First Overlay */
     #installGate {
       position: fixed;
@@ -222,6 +304,11 @@
     allowfullscreen
   ></iframe>
 
+  <div id="bootSplash" aria-hidden="true">
+    <div class="splash-mark">LN</div>
+    <div class="splash-bar"><div class="splash-bar-fill"></div></div>
+  </div>
+
   <div id="installGate" role="dialog" aria-modal="true" aria-label="Install LeadNest OBB">
     <div class="install-card">
       <img class="install-logo" src="./Logo.png" alt="LeadNest OBB Logo">
@@ -249,6 +336,7 @@
       const FALLBACK_EXEC_URL = 'https://script.google.com/macros/s/AKfycbzKq5JmCLN18qA4KCzaafo_86-dryTTejUWp5eEnB76jms0k5ixJYOf0L1kDA7Be5qe6g/exec';
 
       const frame = document.getElementById('appFrame');
+      const splash = document.getElementById('bootSplash');
       const gate = document.getElementById('installGate');
       const btnInstall = document.getElementById('btnInstallPwa');
       const btnContinue = document.getElementById('btnContinueBrowser');
@@ -262,6 +350,18 @@
       let waitingWorker = null;
       let refreshing = false;
       let resolvedExecUrl = FALLBACK_EXEC_URL;
+
+      function hideSplash() {
+        if (splash) splash.classList.add('hidden');
+      }
+
+      if (frame) {
+        frame.addEventListener('load', function () {
+          setTimeout(hideSplash, 220);
+        });
+      }
+      // Safety fallback in case load fires late on slow mobile data
+      setTimeout(hideSplash, 6500);
 
       function buildTargetUrl(baseUrl) {
         const cleanBase = (baseUrl || FALLBACK_EXEC_URL).trim();
@@ -405,6 +505,7 @@
       }
 
       if (isMobileDevice() && !isStandalone()) {
+        hideSplash();
         gate.classList.add('open');
         if (isIosSafari() && iosHint) iosHint.style.display = 'block';
         applyFrameUrl(FALLBACK_EXEC_URL);
